@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B0B0C">
+<title>Compose — 構図ガイド</title>
+<style>
+:root{
+  --ink:#0B0B0C;
+  --reticle:#F2F0EA;
+  --signal:#FFB020;
+  --lock:#4FD1AA;
+  --alert:#FF5C4D;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --sans:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--reticle);font-family:var(--sans)}
+#stage{position:fixed;inset:0}
+video,#overlay{position:absolute;inset:0;width:100%;height:100%}
+video{object-fit:cover;background:var(--ink)}
+#overlay{pointer-events:none}
+
+#vial{position:absolute;left:50%;transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top,0px) + 14px);
+  width:132px;height:22px;border:1px solid rgba(242,240,234,.35);border-radius:11px;
+  overflow:hidden;background:rgba(11,11,12,.35);backdrop-filter:blur(6px)}
+#vial::before,#vial::after{content:"";position:absolute;top:3px;bottom:3px;width:1px;background:rgba(242,240,234,.35)}
+#vial::before{left:58px} #vial::after{left:73px}
+#bubble{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;left:59px;
+  background:var(--signal);transition:background .2s}
+#bubble.level{background:var(--lock)} #bubble.bad{background:var(--alert)}
+#roll{position:absolute;left:50%;transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top,0px) + 40px);
+  font:11px/1 var(--mono);letter-spacing:.08em;color:rgba(242,240,234,.6)}
+
+#gear{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 14px);
+  width:34px;height:22px;border:1px solid rgba(242,240,234,.3);border-radius:2px;
+  background:rgba(11,11,12,.4);color:rgba(242,240,234,.7);
+  font:10px/20px var(--mono);text-align:center;letter-spacing:.1em;cursor:pointer}
+#engine{position:absolute;left:16px;top:calc(env(safe-area-inset-top,0px) + 14px);
+  font:9px/22px var(--mono);letter-spacing:.14em;color:rgba(242,240,234,.4)}
+
+#readout{position:absolute;left:16px;right:16px;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 130px);text-align:center;pointer-events:none}
+#advice{display:inline-block;padding:7px 14px;border-radius:2px;
+  background:rgba(11,11,12,.55);backdrop-filter:blur(8px);
+  border-left:2px solid var(--signal);font-size:15px;letter-spacing:.02em;
+  opacity:0;transition:opacity .25s}
+#advice.on{opacity:1}
+#critique{display:block;margin-top:7px;font-size:13px;color:var(--signal);
+  text-shadow:0 1px 6px rgba(11,11,12,.9);opacity:0;transition:opacity .3s}
+#critique.on{opacity:1}
+#meta{margin-top:7px;font:10px/1.4 var(--mono);letter-spacing:.1em;
+  color:rgba(242,240,234,.5);text-transform:uppercase}
+
+#bar{position:absolute;left:0;right:0;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+#shutter{width:68px;height:68px;border-radius:50%;border:2px solid var(--reticle);
+  background:transparent;padding:4px;cursor:pointer}
+#shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--reticle);transition:transform .1s}
+#shutter:active span{transform:scale(.88)}
+.pill{min-width:66px;padding:9px 10px;border:1px solid rgba(242,240,234,.3);border-radius:2px;
+  background:rgba(11,11,12,.45);backdrop-filter:blur(6px);color:var(--reticle);
+  font:9px/1.3 var(--mono);letter-spacing:.1em;text-align:center;cursor:pointer}
+.pill b{display:block;font-size:12px;margin-top:3px;letter-spacing:.02em;font-family:var(--sans)}
+.pill.live{border-color:var(--signal);color:var(--signal)}
+.pill.busy{opacity:.5}
+.pill.dim{opacity:.35}
+
+#panel{position:absolute;inset:0;background:rgba(11,11,12,.95);backdrop-filter:blur(14px);
+  padding:calc(env(safe-area-inset-top,0px) + 26px) 22px 40px;display:none;overflow-y:auto}
+#panel.on{display:block}
+#panel h1{font:12px/1 var(--mono);letter-spacing:.24em;margin-bottom:20px;color:rgba(242,240,234,.55)}
+label{display:block;font:10px/1 var(--mono);letter-spacing:.14em;color:rgba(242,240,234,.5);margin:18px 0 7px}
+input,select{width:100%;padding:11px;background:rgba(242,240,234,.06);
+  border:1px solid rgba(242,240,234,.2);border-radius:2px;color:var(--reticle);font:13px var(--mono)}
+.hint{font-size:11px;line-height:1.7;color:rgba(242,240,234,.4);margin-top:7px}
+#panel hr{border:none;border-top:1px solid rgba(242,240,234,.12);margin:26px 0}
+#close{width:100%;margin-top:26px;padding:14px;background:var(--reticle);color:var(--ink);
+  border:none;border-radius:2px;font:11px var(--mono);letter-spacing:.18em;cursor:pointer}
+#toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  padding:14px 20px;background:rgba(11,11,12,.92);border:1px solid rgba(242,240,234,.25);
+  border-radius:2px;font-size:13px;text-align:center;max-width:82%;line-height:1.6;
+  opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="overlay"></canvas>
+
+  <div id="vial"><div id="bubble"></div></div>
+  <div id="roll">—</div>
+  <div id="engine"></div>
+  <div id="gear">SET</div>
+
+  <div id="readout">
+    <div id="advice"></div>
+    <div id="critique"></div>
+    <div id="meta"></div>
+  </div>
+
+  <div id="bar">
+    <div class="pill" id="guideBtn">GUIDE<b>三分割</b></div>
+    <button id="shutter"><span></span></button>
+    <div class="pill" id="modeBtn">MODE<b>オフ</b></div>
+  </div>
+
+  <div id="panel">
+    <h1>SETTINGS</h1>
+
+    <label>解析モード</label>
+    <select id="modeSel">
+      <option value="off">オフ — ガイド線のみ</option>
+      <option value="local">ローカル — 端末内で被写体検出</option>
+      <option value="hybrid">併用 — ローカル＋講評ボタン</option>
+    </select>
+    <p class="hint">オフでも気泡管とガイド線は動きます。通信もモデル読み込みも一切行いません。</p>
+
+    <hr>
+    <label>顕著性モデル（ONNX）のURL</label>
+    <input id="modelUrl" type="text" placeholder="./u2netp.onnx">
+    <p class="hint">u2netp.onnx（約4.7MB）をこのHTMLと同じ場所に置いてください。読み込めない場合は内蔵の簡易検出（コントラスト重心）に自動で切り替わります。</p>
+
+    <label>解析レート（fps）</label>
+    <select id="fps">
+      <option value="2">2</option><option value="4">4</option>
+      <option value="6" selected>6</option><option value="10">10</option>
+    </select>
+
+    <hr>
+    <label>ANTHROPIC API KEY — 講評用</label>
+    <input id="key" type="password" placeholder="sk-ant-..." autocomplete="off">
+    <label>MODEL</label>
+    <input id="model" type="text">
+    <p class="hint">併用モードで「講評」を押した時だけ送信されます。定期送信はしません。キーは端末内保存のみ。</p>
+
+    <button id="close">閉じる</button>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const video = $('cam'), cv = $('overlay'), ctx = cv.getContext('2d');
+const CSSV = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const GUIDES = ['thirds','golden','diagonal','center','symmetry'];
+const JA = {thirds:'三分割',golden:'黄金分割',diagonal:'対角',center:'日の丸',symmetry:'対称'};
+const MODE_JA = {off:'オフ', local:'ローカル', hybrid:'併用'};
+
+const cfg = {
+  mode:      localStorage.getItem('cg2_mode')  || 'off',
+  modelUrl:  localStorage.getItem('cg2_murl')  || './u2netp.onnx',
+  fps:      +localStorage.getItem('cg2_fps')   || 6,
+  key:       localStorage.getItem('cg2_key')   || '',
+  model:     localStorage.getItem('cg2_model') || 'claude-sonnet-5'
+};
+
+const S = {
+  guide:'thirds', autoGuide:true,
+  raw:null, sm:null, target:null, cov:0, bbox:null,
+  advice:'', critique:'', engine:'', roll:0,
+  running:false, critBusy:false
+};
+
+/* ══ カメラ ══════════════════════════════ */
+async function initCam(){
+  try{
+    video.srcObject = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1440}}, audio:false
+    });
+    await video.play(); resize();
+  }catch(e){
+    toast('カメラを起動できません。HTTPS接続かどうか、カメラ権限を確認してください。', 7000);
+  }
+}
+function resize(){
+  const d = Math.min(devicePixelRatio||1, 2);
+  cv.width = innerWidth*d; cv.height = innerHeight*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize', resize);
+
+function cropRect(){
+  const vw=video.videoWidth, vh=video.videoHeight;
+  if(!vw) return null;
+  const s = Math.max(innerWidth/vw, innerHeight/vh);
+  const w = innerWidth/s, h = innerHeight/s;
+  return {x:(vw-w)/2, y:(vh-h)/2, w, h};
+}
+
+/* ══ 傾き ════════════════════════════════ */
+function onOrient(e){
+  if(e.gamma==null) return;
+  S.roll = e.gamma;
+  const b=$('bubble'), a=Math.abs(S.roll);
+  b.style.left = (59 + Math.max(-52, Math.min(52, S.roll*2.6))) + 'px';
+  b.className = a<1.2 ? 'level' : (a>8 ? 'bad' : '');
+  $('roll').textContent = (S.roll>=0?'+':'') + S.roll.toFixed(1) + '°';
+}
+async function askTilt(){
+  const D = window.DeviceOrientationEvent;
+  if(D && typeof D.requestPermission === 'function'){
+    try{ if(await D.requestPermission() !== 'granted') return; }catch(_){ return; }
+  }
+  addEventListener('deviceorientation', onOrient);
+}
+
+/* ══ ローカル推論 ════════════════════════ */
+const N = 320;
+const work = document.createElement('canvas'); work.width=N; work.height=N;
+const wctx = work.getContext('2d', {willReadFrequently:true});
+let ort=null, session=null, inputName=null, useFallback=false;
+
+async function loadModel(){
+  setEngine('LOADING…');
+  try{
+    ort = await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/esm/ort.webgpu.min.js');
+    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+    session = await ort.InferenceSession.create(cfg.modelUrl, {
+      executionProviders:['webgpu','wasm'], graphOptimizationLevel:'all'
+    });
+    inputName = session.inputNames[0];
+    useFallback = false;
+    setEngine('U2NETP · ' + (navigator.gpu ? 'WEBGPU' : 'WASM'));
+  }catch(e){
+    session = null; useFallback = true;
+    setEngine('FALLBACK · CONTRAST');
+    toast('モデルを読み込めないため簡易検出で動作します。\n' + String(e.message||e).slice(0,70), 5000);
+  }
+}
+const setEngine = t => { S.engine=t; $('engine').textContent=t; };
+
+/* 顕著性マップ → 重心・外接矩形・占有率 */
+function reduce(map, w, h){
+  let mn=Infinity, mx=-Infinity;
+  for(let i=0;i<map.length;i++){ const v=map[i]; if(v<mn)mn=v; if(v>mx)mx=v; }
+  const rng = (mx-mn) || 1;
+  let sx=0, sy=0, sw=0, n=0;
+  let x0=1, y0=1, x1=0, y1=0;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const v = (map[y*w+x]-mn)/rng;
+    if(v > .5){
+      const nx=x/w, ny=y/h;
+      sx+=nx*v; sy+=ny*v; sw+=v; n++;
+      if(nx<x0)x0=nx; if(ny<y0)y0=ny; if(nx>x1)x1=nx; if(ny>y1)y1=ny;
+    }
+  }
+  if(!n || sw<=0) return null;
+  return {
+    x: sx/sw, y: sy/sw,
+    cov: n/(w*h),
+    bbox: {x0,y0,x1,y1}
+  };
+}
+
+async function inferOnnx(c){
+  wctx.drawImage(video, c.x,c.y,c.w,c.h, 0,0,N,N);
+  const px = wctx.getImageData(0,0,N,N).data;
+  const t = new Float32Array(3*N*N);
+  const M=[0.485,0.456,0.406], D=[0.229,0.224,0.225], P=N*N;
+  for(let i=0;i<P;i++){
+    t[i]       = (px[i*4]  /255 - M[0])/D[0];
+    t[i+P]     = (px[i*4+1]/255 - M[1])/D[1];
+    t[i+2*P]   = (px[i*4+2]/255 - M[2])/D[2];
+  }
+  const out = await session.run({[inputName]: new ort.Tensor('float32', t, [1,3,N,N])});
+  const first = out[session.outputNames[0]];
+  return reduce(first.data, N, N);
+}
+
+/* モデル無しでも動く簡易版：輝度勾配（見た目の情報量）の重心 */
+const FW=64, FH=64;
+const fbc = document.createElement('canvas'); fbc.width=FW; fbc.height=FH;
+const fbx = fbc.getContext('2d', {willReadFrequently:true});
+function inferFallback(c){
+  fbx.drawImage(video, c.x,c.y,c.w,c.h, 0,0,FW,FH);
+  const d = fbx.getImageData(0,0,FW,FH).data;
+  const lum = new Float32Array(FW*FH);
+  for(let i=0;i<FW*FH;i++) lum[i] = (d[i*4]*.299 + d[i*4+1]*.587 + d[i*4+2]*.114)/255;
+  const e = new Float32Array(FW*FH);
+  for(let y=1;y<FH-1;y++) for(let x=1;x<FW-1;x++){
+    const i=y*FW+x;
+    const gx = lum[i+1]-lum[i-1], gy = lum[i+FW]-lum[i-FW];
+    // 中央寄りをわずかに優遇（周辺の壁や空に引かれるのを防ぐ）
+    const cw = 1 - .35*Math.hypot(x/FW-.5, y/FH-.5)*2;
+    e[i] = Math.hypot(gx,gy) * cw;
+  }
+  return reduce(e, FW, FH);
+}
+
+/* ══ 構図ルール（ここはAIではなく幾何） ══ */
+const TH = {thirds:[1/3,2/3], golden:[.382,.618]};
+
+function decide(r){
+  // 被写体の大きさからガイドを選ぶ
+  let g = 'thirds';
+  if(r.cov > .50) g = 'symmetry';
+  else if(r.cov > .30) g = 'center';
+  if(S.autoGuide && g !== S.guide) setGuide(g, true);
+
+  const pts = TH[S.guide] || TH.thirds;
+  let target;
+  if(S.guide === 'center' || S.guide === 'symmetry'){
+    target = {x:.5, y:.5};
+  }else{
+    // 最も近い交点。ただし主題が大きい時は上下1/3ではなく水平線寄せ
+    let best=null, bd=Infinity;
+    for(const px of pts) for(const py of pts){
+      const d = Math.hypot(px-r.x, py-r.y);
+      if(d<bd){ bd=d; best={x:px,y:py}; }
+    }
+    target = best;
+  }
+  return target;
+}
+
+function advise(r, t){
+  const b = r.bbox;
+  if(b.y0 < .015 && b.y1 > .985) return '被写体が上下で切れています';
+  if(r.cov > .62) return '一歩下がって余白をつくる';
+  if(r.cov < .012) return '寄るか、被写体をもっと大きく';
+  if(Math.abs(S.roll) > 6)    return 'カメラの傾きを直す';
+
+  const dx = t.x - r.x, dy = t.y - r.y;
+  const m = Math.hypot(dx, dy);
+  if(m < .045) return null;                     // ロック
+
+  const amt = m > .20 ? '大きく' : (m > .10 ? 'もう少し' : '少し');
+  // 主題を右へ動かす＝カメラは左へ振る
+  const h = Math.abs(dx) > .035 ? (dx > 0 ? '左' : '右') : '';
+  const v = Math.abs(dy) > .035 ? (dy > 0 ? '上' : '下') : '';
+  return `カメラを${h}${v}へ${amt}振る`;
+}
+
+/* ══ 解析ループ ══════════════════════════ */
+let loopTimer = null;
+async function tick(){
+  if(S.running || cfg.mode === 'off' || !video.videoWidth) return;
+  S.running = true;
+  try{
+    const c = cropRect();
+    const r = (session && !useFallback) ? await inferOnnx(c) : inferFallback(c);
+    if(r){
+      S.raw = r; S.cov = r.cov; S.bbox = r.bbox;
+      S.sm = S.sm
+        ? {x: S.sm.x + (r.x-S.sm.x)*.3, y: S.sm.y + (r.y-S.sm.y)*.3}
+        : {x:r.x, y:r.y};
+      S.target = decide({...r, x:S.sm.x, y:S.sm.y});
+      S.advice = advise({...r, x:S.sm.x, y:S.sm.y}, S.target) || '';
+      $('meta').textContent = `AREA ${(r.cov*100).toFixed(0)}% · ${JA[S.guide]}`;
+    }
+  }catch(e){
+    useFallback = true; setEngine('FALLBACK · CONTRAST');
+  }finally{
+    S.running = false;
+  }
+}
+function startLoop(){
+  clearInterval(loopTimer); loopTimer=null;
+  if(cfg.mode === 'off') return;
+  loopTimer = setInterval(tick, 1000/cfg.fps);
+}
+
+/* ══ 描画 ════════════════════════════════ */
+function drawGuide(w,h){
+  ctx.save(); ctx.strokeStyle='rgba(242,240,234,.28)'; ctx.lineWidth=1;
+  const L=(a,b,c,d)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()};
+  const g=S.guide;
+  if(g==='thirds'||g==='golden'){
+    TH[g].forEach(t=>{ L(w*t,0,w*t,h); L(0,h*t,w,h*t); });
+  }else if(g==='diagonal'){
+    L(0,0,w,h); L(w,0,0,h);
+    L(0,0,w,h*.5); L(0,h,w,h*.5); L(w,0,0,h*.5); L(w,h,0,h*.5);
+  }else if(g==='center'){
+    const r=Math.min(w,h)*.16;
+    ctx.beginPath(); ctx.arc(w/2,h/2,r,0,7); ctx.stroke();
+    L(w/2-14,h/2,w/2+14,h/2); L(w/2,h/2-14,w/2,h/2+14);
+  }else{
+    L(w/2,0,w/2,h); L(0,h/2,w,h/2);
+  }
+  ctx.restore();
+}
+function reticle(x,y,col,r){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.stroke();
+  ctx.lineWidth=1;
+  [[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{
+    ctx.beginPath();
+    ctx.moveTo(x+dx*(r+3), y+dy*(r+3));
+    ctx.lineTo(x+dx*(r+9), y+dy*(r+9));
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function frame(){
+  const w=innerWidth, h=innerHeight;
+  ctx.clearRect(0,0,w,h);
+  drawGuide(w,h);
+
+  if(cfg.mode !== 'off' && S.sm && S.target){
+    const sx=S.sm.x*w, sy=S.sm.y*h, tx=S.target.x*w, ty=S.target.y*h;
+    const locked = !S.advice;
+    const col = locked ? CSSV('--lock') : CSSV('--signal');
+
+    if(S.bbox){
+      ctx.save();
+      ctx.strokeStyle = col.replace(')', ', .3)').replace('#','#'); // fallback below
+      ctx.globalAlpha=.28; ctx.strokeStyle=col; ctx.lineWidth=1;
+      const b=S.bbox;
+      ctx.strokeRect(b.x0*w, b.y0*h, (b.x1-b.x0)*w, (b.y1-b.y0)*h);
+      ctx.restore();
+    }
+    if(!locked){
+      ctx.save();
+      ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(tx,ty); ctx.stroke();
+      ctx.setLineDash([]);
+      const a=Math.atan2(ty-sy,tx-sx);
+      ctx.beginPath();
+      ctx.moveTo(tx,ty); ctx.lineTo(tx-11*Math.cos(a-.4), ty-11*Math.sin(a-.4));
+      ctx.moveTo(tx,ty); ctx.lineTo(tx-11*Math.cos(a+.4), ty-11*Math.sin(a+.4));
+      ctx.stroke();
+      ctx.strokeStyle='rgba(242,240,234,.75)';
+      ctx.beginPath(); ctx.arc(sx,sy,7,0,7); ctx.stroke();
+      ctx.restore();
+    }
+    reticle(tx, ty, col, locked ? 20+Math.sin(performance.now()/220)*3 : 20);
+
+    const ad=$('advice');
+    ad.textContent = locked ? 'この構図で。' : S.advice;
+    ad.className='on'; ad.style.borderLeftColor=col;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ══ 講評（クラウド・任意） ══════════════ */
+const CRIT_PROMPT = r => `あなたは写真の構図コーチです。この写真について、幾何的なルールでは判定できない点だけを1つ指摘してください。
+
+すでに端末側で計算済みの情報:
+- 主要被写体の中心: (${r.x.toFixed(2)}, ${r.y.toFixed(2)})
+- 被写体の画面占有率: ${(r.cov*100).toFixed(0)}%
+- 三分割・黄金分割からのズレは計算済みなので言及不要
+
+指摘してほしいのは次のような点です: 背景に混入した邪魔なもの、視線や動きの前方の空きが足りない、前景・背景の重なり、光の向き、色の衝突、水平線の位置。
+
+日本語30文字以内の一文のみを返してください。前置き・引用符・説明は不要です。`;
+
+async function critique(){
+  if(cfg.mode !== 'hybrid'){ toast('併用モードでのみ使えます'); return; }
+  if(!cfg.key){ toast('設定でAPIキーを入力してください'); return; }
+  if(!S.raw || S.critBusy) return;
+  S.critBusy = true; $('critBtn').classList.add('busy');
+  try{
+    const c = cropRect();
+    const s = 640/Math.max(c.w,c.h);
+    const t = document.createElement('canvas');
+    t.width=Math.round(c.w*s); t.height=Math.round(c.h*s);
+    t.getContext('2d').drawImage(video, c.x,c.y,c.w,c.h, 0,0,t.width,t.height);
+    const b64 = t.toDataURL('image/jpeg',.72).split(',')[1];
+
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'content-type':'application/json',
+        'x-api-key':cfg.key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model: cfg.model, max_tokens:120,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+          {type:'text',text:CRIT_PROMPT(S.raw)}
+        ]}]
+      })
+    });
+    if(!res.ok) throw new Error(res.status===401 ? 'APIキーが無効です' : 'API ' + res.status);
+    const d = await res.json();
+    S.critique = d.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    const el=$('critique'); el.textContent='▸ '+S.critique; el.className='on';
+    clearTimeout(critTO);
+    critTO = setTimeout(()=>{ el.className=''; }, 12000);
+  }catch(e){
+    toast(String(e.message||e).slice(0,80), 4000);
+  }finally{
+    S.critBusy=false; $('critBtn').classList.remove('busy');
+  }
+}
+let critTO;
+
+/* ══ 撮影 ════════════════════════════════ */
+async function shoot(){
+  const c = cropRect(); if(!c) return;
+  const out = document.createElement('canvas');
+  out.width=Math.round(c.w); out.height=Math.round(c.h);
+  out.getContext('2d').drawImage(video, c.x,c.y,c.w,c.h, 0,0,out.width,out.height);
+  document.body.style.background='#fff';
+  setTimeout(()=>document.body.style.background='', 60);
+
+  const blob = await new Promise(r=>out.toBlob(r,'image/jpeg',.94));
+  const file = new File([blob], `compose_${Date.now()}.jpg`, {type:'image/jpeg'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); }catch(_){}
+    return;
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+}
+
+let tt;
+function toast(msg, ms=2800){
+  const t=$('toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'), ms);
+}
+
+/* ══ UI ══════════════════════════════════ */
+function setGuide(g, auto){
+  S.guide=g;
+  if(!auto) S.autoGuide=false;
+  $('guideBtn').innerHTML = 'GUIDE<b>' + JA[g] + '</b>';
+  $('guideBtn').classList.toggle('live', !S.autoGuide);
+}
+
+async function setMode(m){
+  cfg.mode = m;
+  localStorage.setItem('cg2_mode', m);
+  $('modeSel').value = m;
+  $('modeBtn').innerHTML = 'MODE<b>' + MODE_JA[m] + '</b>';
+  $('modeBtn').classList.toggle('live', m !== 'off');
+  $('critBtn').classList.toggle('dim', m !== 'hybrid');
+
+  if(m === 'off'){
+    clearInterval(loopTimer); loopTimer=null;
+    S.sm=S.target=S.raw=S.bbox=null; S.advice='';
+    $('advice').className=''; $('critique').className=''; $('meta').textContent='';
+    setEngine('');
+  }else{
+    if(!session && !useFallback) await loadModel();
+    startLoop();
+  }
+}
+
+// 講評ボタン（ガイドの左に小さく差し込む）
+const critBtn = document.createElement('div');
+critBtn.className='pill dim'; critBtn.id='critBtn';
+critBtn.innerHTML='CLOUD<b>講評</b>';
+critBtn.style.cssText='position:absolute;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 86px)';
+$('stage').appendChild(critBtn);
+critBtn.onclick = critique;
+
+$('guideBtn').onclick = ()=>{
+  if(!S.autoGuide && S.guide === GUIDES[GUIDES.length-1]){
+    S.autoGuide = true; setGuide('thirds', true); return;   // 一周したら自動へ戻る
+  }
+  setGuide(GUIDES[(GUIDES.indexOf(S.guide)+1) % GUIDES.length]);
+};
+$('modeBtn').onclick = ()=>{
+  const order=['off','local','hybrid'];
+  setMode(order[(order.indexOf(cfg.mode)+1) % order.length]);
+};
+$('shutter').onclick = shoot;
+$('gear').onclick = ()=> $('panel').classList.add('on');
+$('close').onclick = async ()=>{
+  const oldUrl = cfg.modelUrl;
+  cfg.modelUrl = $('modelUrl').value.trim() || './u2netp.onnx';
+  cfg.fps   = +$('fps').value;
+  cfg.key   = $('key').value.trim();
+  cfg.model = $('model').value.trim() || 'claude-sonnet-5';
+  localStorage.setItem('cg2_murl', cfg.modelUrl);
+  localStorage.setItem('cg2_fps', cfg.fps);
+  localStorage.setItem('cg2_key', cfg.key);
+  localStorage.setItem('cg2_model', cfg.model);
+  $('panel').classList.remove('on');
+  if(cfg.modelUrl !== oldUrl){ session=null; useFallback=false; }
+  await setMode($('modeSel').value);
+};
+
+$('modelUrl').value = cfg.modelUrl;
+$('fps').value      = cfg.fps;
+$('key').value      = cfg.key;
+$('model').value    = cfg.model;
+$('modeSel').value  = cfg.mode;
+
+addEventListener('touchend', function once(){ askTilt(); }, {once:true});
+
+initCam();
+setMode(cfg.mode);
+setGuide('thirds', true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
